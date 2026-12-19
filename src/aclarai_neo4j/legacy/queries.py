@@ -102,7 +102,7 @@ def fetch_summary_nodes(manager):
     return manager.execute_query(query)
 
 
-def get_block_from_graph(manager, aclarai_id):
+def get_block_from_graph(manager, aclarai_id) -> dict[str, Any] | None:
     cypher_query = """
     MATCH (b:Block {id: $aclarai_id})
     RETURN b.id as id, b.text as text, b.hash as hash,
@@ -119,7 +119,7 @@ def get_block_from_graph(manager, aclarai_id):
     return manager._retry_with_backoff(_execute)
 
 
-def create_block_in_graph(manager, block, file_path):
+def create_block_in_graph(manager, block, file_path) -> None:
     current_time = datetime.now(timezone.utc).isoformat()
     cypher_query = """
     MERGE (b:Block {id: $aclarai_id})
@@ -144,7 +144,7 @@ def create_block_in_graph(manager, block, file_path):
     manager._retry_with_backoff(_execute)
 
 
-def update_block_in_graph(manager, block, new_version, file_path):
+def update_block_in_graph(manager, block, new_version, file_path) -> None:
     current_time = datetime.now(timezone.utc).isoformat()
     cypher_query = """
     MATCH (b:Block {id: $aclarai_id})
@@ -168,7 +168,7 @@ def update_block_in_graph(manager, block, new_version, file_path):
     manager._retry_with_backoff(_execute)
 
 
-def claims_for_evaluation(manager, params):
+def claims_for_evaluation(manager, params) -> list[dict[str, Any]]:
     query = """MATCH (claim:Claim)-[r:PROVENANCE]->(block:Block {id: $source_block_id})
         WHERE r.entailed_score IS NULL OR claim.needs_reprocessing = true
         RETURN DISTINCT claim.id AS id, claim.text AS text""".replace(
@@ -277,7 +277,7 @@ def concept_mention_deltas(manager, params):
     return manager.execute_query(query, params)
 
 
-def get_stored_embedding_hash(manager, concept_name):
+def get_stored_embedding_hash(manager, concept_name) -> str | None:
     """
     Get the stored embedding hash for a concept from Neo4j.
     Args:
@@ -318,7 +318,7 @@ def get_stored_embedding_hash(manager, concept_name):
         return None
 
 
-def update_neo4j_metadata(manager, concept_name, embedding_hash):
+def update_neo4j_metadata(manager, concept_name, embedding_hash) -> None:
     """
     Update Neo4j concept metadata with new embedding hash and timestamp.
     Args:
@@ -370,7 +370,7 @@ def update_neo4j_metadata(manager, concept_name, embedding_hash):
         raise
 
 
-def get_concept_details(manager, concept_name):
+def get_concept_details(manager, concept_name) -> dict[str, Any] | None:
     """
     Query concept details from the knowledge graph.
 
@@ -401,7 +401,7 @@ def get_concept_details(manager, concept_name):
         return None
 
 
-def concept_has_claims(manager, concept_name):
+def concept_has_claims(manager, concept_name) -> bool:
     """
     Check if a concept has any supporting claims.
 
@@ -464,7 +464,7 @@ def concept_data(manager):
     return manager.execute_query(query)
 
 
-def canonical_names(manager):
+def canonical_names(manager) -> list[str]:
     """
     Query all canonical concepts from the knowledge graph.
 
