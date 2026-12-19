@@ -20,7 +20,7 @@ from aclarai_contracts import (
     to_dict,
 )
 from neo4j import GraphDatabase, ManagedTransaction
-from neo4j.exceptions import DriverError, Neo4jError
+from neo4j.exceptions import AuthError, DriverError, Neo4jError
 
 T = TypeVar("T")
 _ERRORS = (Neo4jError, DriverError, OSError)
@@ -46,14 +46,29 @@ class _Held(ValueError):
 
 class _Store:
     def __init__(
-        self, scope: Scope, uri: str, auth: tuple[str, str], database: str = "neo4j"
+        self,
+        scope: Scope,
+        uri: str,
+        auth: tuple[str, str],
+        database: str = "neo4j",
+        *,
+        diagnostic: bool = False,
     ):
         if scope.provider != "neo4j":
             raise ValueError("expected neo4j scope")
         self.scope = scope
         self._key = _encode(scope)
         self._database = database
-        self._driver = GraphDatabase.driver(uri, auth=auth)
+        options = (
+            {
+                "max_transaction_retry_time": 0,
+                "connection_timeout": 5,
+                "connection_acquisition_timeout": 5,
+            }
+            if diagnostic
+            else {}
+        )
+        self._driver = GraphDatabase.driver(uri, auth=auth, **options)
 
     def close(self):
         self._driver.close()
@@ -137,6 +152,10 @@ class _Store:
 class Provider(_Store):
     """Read operations only. Supply a reader principal for the selected database."""
 
+    def check_connection(self) -> dict[str, Status]:
+        """Verify read access to the configured partition without initializing it."""
+        return {"partition": self._read(lambda _tx: ()).status}
+
     def _read(
         self, operation: Callable[[ManagedTransaction], tuple[T, ...]]
     ) -> Answer[T]:
@@ -154,6 +173,8 @@ class Provider(_Store):
             return Answer(exc.status, reason=str(exc))
         except (TypeError, ValueError, KeyError, RecursionError):
             return Answer(Status.INCOMPLETE, reason="invalid stored record")
+        except AuthError:
+            return Answer(Status.DENIED, reason="graph authentication failed")
         except _ERRORS:
             return Answer(Status.FAILED, reason="graph unavailable")
 

@@ -224,8 +224,8 @@ def top_concepts(manager, params):
     query = """
             MATCH (c:Concept)
             WHERE c.pagerank_score IS NOT NULL
-            RETURN c.name as name, c.pagerank_score as score
-            ORDER BY c.pagerank_score DESC, c.name ASC
+            RETURN coalesce(c.name, c.text) as name, c.pagerank_score as score
+            ORDER BY score DESC, name ASC
             LIMIT $limit
             """
     return manager.execute_query(query, params)
@@ -271,7 +271,7 @@ def concept_mention_deltas(manager, params):
                 ELSE 0.0
              END as growth_rate
 
-        RETURN c.name as concept_name, current_mentions, previous_mentions, growth_rate
+        RETURN coalesce(c.name, c.text) as concept_name, current_mentions, previous_mentions, growth_rate
         ORDER BY growth_rate DESC, current_mentions DESC
         """
     return manager.execute_query(query, params)
@@ -458,8 +458,8 @@ def link_concept_subject(manager, params):
 def concept_data(manager):
     query = """
         MATCH (c:Concept)
-        RETURN c.text as name
-        ORDER BY c.text
+        RETURN coalesce(c.text, c.name) as name
+        ORDER BY name
         """
     return manager.execute_query(query)
 
@@ -492,3 +492,22 @@ def canonical_names(manager):
             },
         )
         return []
+
+
+def concepts_for_clustering(manager) -> list[tuple[str, str]]:
+    """The legacy vector cache uses concept names as both keys and display names."""
+    return [(row["name"], row["name"]) for row in concept_data(manager)]
+
+
+def subject_name_for_cluster(manager, cluster_id: int) -> str | None:
+    rows = subject_by_cluster(manager, {"cluster_id": cluster_id})
+    return rows[0]["name"] if rows else None
+
+
+def ensure_subject_link(manager, concept_name: str, subject_name: str) -> bool:
+    """Report whether the MERGE matched both endpoints."""
+    return bool(
+        link_concept_subject(
+            manager, {"concept_name": concept_name, "subject_name": subject_name}
+        )
+    )

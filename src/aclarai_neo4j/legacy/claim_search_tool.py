@@ -42,6 +42,7 @@ class ClaimSearchTool(BaseTool):
         if not concept_name:
             raise ValueError("concept_name must be provided.")
 
+        params = {"concept_name": concept_name, "limit": limit}
         try:
             query = """
             MATCH (c:Concept {text: $concept_name})<-[r]-(claim:Claim)
@@ -49,7 +50,6 @@ class ClaimSearchTool(BaseTool):
             ORDER BY claim.timestamp DESC
             LIMIT $limit
             """
-            params = {"concept_name": concept_name, "limit": limit}
             result = self._neo4j_manager.execute_query(query, params)
             claims = []
             for record in result:
@@ -61,7 +61,7 @@ class ClaimSearchTool(BaseTool):
                 content="\n".join(claims),
                 tool_name=self.metadata.name or "claim_search_tool",
                 raw_output=claims,
-                raw_input=concept_name,
+                raw_input=params,
             )
         except Exception as e:
             logger.error(
@@ -77,7 +77,7 @@ class ClaimSearchTool(BaseTool):
                 content="",
                 tool_name=self.metadata.name or "claim_search_tool",
                 raw_output=[],
-                raw_input=concept_name,
+                raw_input=params,
             )
 
     @property

@@ -1,16 +1,42 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "aclarai-neo4j"
-version = "1.0.0"
+version = "0.2.0"
+description = "Neo4j knowledge, provenance and optional graph tools for aclarai."
+readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["aclarai-contracts>=1,<2", "neo4j>=5.20,<7"]
+license = "LGPL-3.0-only"
+license-files = ["LICENSE", "COPYING", "NOTICE"]
+authors = [{name = "aclarai contributors"}]
+keywords = ["aclarai", "knowledge-management", "evidence"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: POSIX",
+    "Operating System :: MacOS",
+    "Topic :: Text Processing",
+]
+dependencies = ["aclarai-contracts==0.2.0", "neo4j>=5.20,<7"]
+
+[project.urls]
+Homepage = "https://github.com/robbiemu/aclarai"
+Source = "https://github.com/robbiemu/aclarai-neo4j"
+Issues = "https://github.com/robbiemu/aclarai-neo4j/issues"
+Changelog = "https://github.com/robbiemu/aclarai-neo4j/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 tools = ["llama-index-core>=0.12", "tenacity>=8"]
 test = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aclarai_neo4j"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/aclarai_neo4j", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE", "/COPYING", "/NOTICE", "/pyproject.toml"]
+exclude = ["**/__pycache__", "*.pyc", "**/.DS_Store"]
 
 [tool.ruff]
 target-version = "py311"

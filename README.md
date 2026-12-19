@@ -1,13 +1,13 @@
 # aclarai-neo4j
 
 The v1 Python adapter implements scoped evidence reads, candidate search and a
-separate writer for reviewed knowledge. Use Python 3.11+ and Neo4j 5.26. From
-this checkout with sibling repositories at matching revisions, run
+separate writer for reviewed knowledge. Use Python 3.11+ and Neo4j 5.26. For the
+coordinated beta, use the offline wheelhouse or, once published, run
 
 ```sh
 python -m venv .venv
 . .venv/bin/activate
-python -m pip install ../aclarai-contracts .
+python -m pip install aclarai-neo4j==0.2.0
 ```
 
 ## Database boundary
@@ -66,14 +66,19 @@ The original graph operations live under `aclarai_neo4j.legacy`. Install
 one workspace per database. They resolve both `ORIGINATES_FROM` and
 `REFERENCES`. Historical links and similarity scores carry no v1 approval.
 The legacy scheduler explicitly selects optional GDS operations for PageRank.
+Serialize these jobs in a dedicated database. The legacy analytics use a shared
+projection and temporary score property. A failed trending query can produce
+an empty legacy report. Inspect the job result before publishing that report.
+The typed, reviewed workflow preserves verified output on failed reads.
 A direct query tool requires explicit enablement and assignment to an agent.
 Use only a trusted caller and a restricted database principal. The typed
 provider exposes neither arbitrary queries nor graph analytics.
 
-Keep the three checkouts adjacent for the legacy uv workspace and Docker
-Compose builds. Compose uses named sibling build contexts. Direct Docker
-builds need both `--build-context aclarai-contracts=../aclarai-contracts`
-and `--build-context aclarai-neo4j=../aclarai-neo4j` from the host checkout.
+For the legacy service workspace and container build procedure see the
+[host repository](https://github.com/robbiemu/aclarai). The default
+`aclarai[neo4j]` extra adds the driver and this provider. A database and
+an initialized partition must already exist. The diagnostic probe reads the
+configured partition marker without creating any graph objects.
 
 Changing a populated workspace requires a reviewed migration. Back up the
 database first, inventory both historic paths, map scoped identities,
@@ -95,10 +100,10 @@ and deliberately remove a citation edge.
 
 ```sh
 python -m pip install pytest
-PYTHONPATH=../aclarai/components/tests python -m pytest -q tests
+PYTHONPATH="$HOST_TESTS" python -m pytest -q tests
 ```
 
-The common fixture requires the sibling host test directory. The separate
+The common fixture requires HOST_TESTS to point to the matching host tests directory. The separate
 legacy suite runs from the host checkout in its full dependency environment
 with `python -m pytest -m integration shared/tests/graph/test_disposable.py`.
 Stop and discard the disposable instance after testing.
