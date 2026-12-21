@@ -1,5 +1,10 @@
 # aclarai-neo4j changelog
 
+## 0.4.0 · Optional graph integration
+
+- Coordinate with contracts 0.4.0. Select the graph reader with `aclarai[neo4j]` and `init --backend neo4j` in a separate workspace.
+- Retain existing partition, provenance and independent writer semantics. This update introduces no database migration.
+
 ## 0.2.0 · Coordinated beta
 
 - Read and write exact partitions with independent principals and revision-aware assertions. Diagnose a configured partition without creating it.
