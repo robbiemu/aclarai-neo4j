@@ -1,14 +1,22 @@
 # aclarai-neo4j
 
-The v1 Python adapter implements scoped evidence reads, candidate search and a
-separate writer for reviewed knowledge. Use Python 3.11+ and Neo4j 5.26. For the
-coordinated beta, use the offline wheelhouse or, once published, run
+Use this optional adapter to read a prepared Neo4j 5.26 partition into a private [aclarai](https://github.com/robbiemu/aclarai) workspace. It supports scoped evidence, candidate search and an independent writer for authorized applications. Exported chats work without Neo4j.
+
+## Set up a reader
+
+Use standard Python 3.11–3.14 on macOS or Linux. In a fresh virtual environment, run the following from the extracted 0.4.0 kit. Use a new directory separate from any vault and provide a restricted reader and existing partition when prompted.
 
 ```sh
-python -m venv .venv
-. .venv/bin/activate
-python -m pip install aclarai-neo4j==0.2.0
+python -m pip install --no-index --find-links ./wheels --only-binary=:all: --require-hashes -r requirements/neo4j.txt
+mkdir ../graph-trial
+cd ../graph-trial
+aclarai init --backend neo4j
+aclarai doctor --offline --require neo4j
 ```
+
+Offline checks leave the connection untested. With authorized access, run `aclarai doctor` and `aclarai preview` before `aclarai backfill --batch 10 --cycles 1`. The host uses a reader. It maintains scratch Markdown and supports reviewed local edits. The Hindsight folder delivery and identity commands have no graph equivalent.
+
+For the adapter alone, install `aclarai-neo4j==0.4.0` from the kit's wheel directory. It includes no database server. See below for administration and development.
 
 ## Database boundary
 
@@ -27,6 +35,8 @@ unit must also carry all required tags. Only adapter writers may mutate these
 labels. Initialize each intentional partition once under deployment authority.
 Uninitialized partitions report incomplete coverage.
 
+The following application sketch assumes separately supplied credentials and validated contract objects. Only the partition owner should run setup or writes.
+
 ```python
 from aclarai_contracts import Scope
 from aclarai_neo4j import Provider, Writer
@@ -43,7 +53,7 @@ with Provider(scope, uri, reader_auth) as reader:
 
 Supply the URI, credentials and contract objects at runtime. The optional
 fourth argument is the database name, defaulting to `neo4j`. Initialization
-creates three uniqueness constraints and a partition marker. Each transaction
+creates three uniqueness constraints and a partition marker. Each write transaction
 increments the partition generation. Reads verify a stable generation across
 resolution. Search ranks literal term hits and conveys no judgment.
 `resolve_evidence` verifies the exact unit, revision, span and transitive
@@ -75,7 +85,7 @@ Use only a trusted caller and a restricted database principal. The typed
 provider exposes neither arbitrary queries nor graph analytics.
 
 For the legacy service workspace and container build procedure see the
-[host repository](https://github.com/robbiemu/aclarai). The default
+[host repository](https://github.com/robbiemu/aclarai). The optional
 `aclarai[neo4j]` extra adds the driver and this provider. A database and
 an initialized partition must already exist. The diagnostic probe reads the
 configured partition marker without creating any graph objects.
